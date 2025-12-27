@@ -1,0 +1,1630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VTE Anticoagulation Duration Decision Tool</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --secondary: #0891b2;
+            --success: #059669;
+            --warning: #d97706;
+            --danger: #dc2626;
+            --light: #f8fafc;
+            --dark: #1e293b;
+            --gray: #64748b;
+            --border: #e2e8f0;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+            min-height: 100vh;
+            color: var(--dark);
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            padding: 40px 20px;
+            text-align: center;
+            margin-bottom: 30px;
+            border-radius: 0 0 30px 30px;
+            box-shadow: 0 10px 40px rgba(37, 99, 235, 0.3);
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        header p {
+            font-size: 1.1rem;
+            opacity: 0.95;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .subtitle {
+            font-size: 0.9rem;
+            opacity: 0.8;
+            margin-top: 10px;
+        }
+
+        nav {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 30px;
+            padding: 0 20px;
+        }
+
+        nav button {
+            padding: 12px 24px;
+            border: none;
+            background: white;
+            color: var(--primary);
+            border-radius: 30px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        nav button:hover, nav button.active {
+            background: var(--primary);
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(37, 99, 235, 0.4);
+        }
+
+        .section {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 25px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.08);
+            border: 1px solid var(--border);
+        }
+
+        .card h2 {
+            color: var(--primary);
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .card h3 {
+            color: var(--dark);
+            margin: 20px 0 15px;
+            font-size: 1.2rem;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--dark);
+        }
+
+        .form-group small {
+            display: block;
+            color: var(--gray);
+            margin-top: 5px;
+            font-size: 0.85rem;
+        }
+
+        input[type="number"], input[type="range"], select {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        input[type="number"]:focus, select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1);
+        }
+
+        input[type="range"] {
+            padding: 0;
+            margin: 10px 0;
+            -webkit-appearance: none;
+            height: 8px;
+            background: var(--border);
+            border-radius: 4px;
+            border: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 24px;
+            height: 24px;
+            background: var(--primary);
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 2px 10px rgba(37, 99, 235, 0.4);
+        }
+
+        .range-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            color: var(--gray);
+        }
+
+        .btn {
+            padding: 14px 28px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(37, 99, 235, 0.4);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(37, 99, 235, 0.5);
+        }
+
+        .btn-secondary {
+            background: var(--light);
+            color: var(--dark);
+            border: 2px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            background: var(--border);
+        }
+
+        .result-box {
+            padding: 25px;
+            border-radius: 15px;
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .result-box.recommend {
+            background: linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%);
+            border: 2px solid var(--success);
+        }
+
+        .result-box.caution {
+            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+            border: 2px solid var(--warning);
+        }
+
+        .result-box.stop {
+            background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+            border: 2px solid var(--danger);
+        }
+
+        .result-box h3 {
+            font-size: 1.3rem;
+            margin-bottom: 10px;
+        }
+
+        .result-box .value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin: 15px 0;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 400px;
+            margin: 20px 0;
+        }
+
+        .info-box {
+            background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+            border-left: 4px solid var(--primary);
+            padding: 20px;
+            border-radius: 0 10px 10px 0;
+            margin: 20px 0;
+        }
+
+        .info-box h4 {
+            color: var(--primary);
+            margin-bottom: 10px;
+        }
+
+        .formula {
+            background: var(--dark);
+            color: #a5f3fc;
+            padding: 20px;
+            border-radius: 10px;
+            font-family: 'Courier New', monospace;
+            font-size: 1.1rem;
+            text-align: center;
+            margin: 20px 0;
+            overflow-x: auto;
+        }
+
+        .scenario-card {
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+            border: 2px solid var(--border);
+            border-radius: 15px;
+            padding: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .scenario-card:hover {
+            border-color: var(--primary);
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(37, 99, 235, 0.15);
+        }
+
+        .scenario-card.selected {
+            border-color: var(--primary);
+            background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+        }
+
+        .scenario-card h4 {
+            color: var(--primary);
+            margin-bottom: 10px;
+        }
+
+        .slider-value {
+            text-align: center;
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin: 10px 0;
+        }
+
+        .rv-interpretation {
+            text-align: center;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 15px;
+            font-weight: 500;
+        }
+
+        .rv-vte { background: #dcfce7; color: #166534; }
+        .rv-equal { background: #e0f2fe; color: #0369a1; }
+        .rv-bleed { background: #fee2e2; color: #991b1b; }
+
+        .metric-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .metric-card {
+            background: var(--light);
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .metric-card .label {
+            font-size: 0.85rem;
+            color: var(--gray);
+            margin-bottom: 5px;
+        }
+
+        .metric-card .value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .timeline {
+            position: relative;
+            padding-left: 30px;
+            margin: 20px 0;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 10px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: var(--border);
+        }
+
+        .timeline-item {
+            position: relative;
+            padding: 15px 0;
+        }
+
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -24px;
+            top: 20px;
+            width: 12px;
+            height: 12px;
+            background: var(--primary);
+            border-radius: 50%;
+        }
+
+        .step-indicator {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+
+        .step {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            background: var(--border);
+            color: var(--gray);
+        }
+
+        .step.active {
+            background: var(--primary);
+            color: white;
+        }
+
+        .step.completed {
+            background: var(--success);
+            color: white;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            background: var(--light);
+            font-weight: 600;
+            color: var(--dark);
+        }
+
+        tr:hover {
+            background: #f8fafc;
+        }
+
+        .accordion {
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            margin: 10px 0;
+            overflow: hidden;
+        }
+
+        .accordion-header {
+            padding: 15px 20px;
+            background: var(--light);
+            cursor: pointer;
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .accordion-header:hover {
+            background: var(--border);
+        }
+
+        .accordion-content {
+            padding: 0 20px;
+            max-height: 0;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .accordion.open .accordion-content {
+            padding: 20px;
+            max-height: 2000px;
+        }
+
+        .accordion-header::after {
+            content: '+';
+            font-size: 1.5rem;
+            font-weight: 300;
+        }
+
+        .accordion.open .accordion-header::after {
+            content: '-';
+        }
+
+        footer {
+            text-align: center;
+            padding: 30px;
+            color: var(--gray);
+            font-size: 0.9rem;
+        }
+
+        footer a {
+            color: var(--primary);
+            text-decoration: none;
+        }
+
+        @media (max-width: 768px) {
+            header h1 {
+                font-size: 1.8rem;
+            }
+
+            nav button {
+                padding: 10px 16px;
+                font-size: 0.85rem;
+            }
+
+            .card {
+                padding: 20px;
+            }
+
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .badge-success { background: #dcfce7; color: #166534; }
+        .badge-warning { background: #fef3c7; color: #92400e; }
+        .badge-danger { background: #fee2e2; color: #991b1b; }
+        .badge-info { background: #e0f2fe; color: #0369a1; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>VTE Anticoagulation Duration Decision Tool</h1>
+        <p>An Evidence-Based Decision-Analytical Approach to Determine Optimal Duration of Anticoagulation for Venous Thromboembolism</p>
+        <p class="subtitle">Based on Djulbegovic & Greenberg (Blood Advances, 2025)</p>
+    </header>
+
+    <nav>
+        <button class="active" onclick="showSection('calculator')">Decision Calculator</button>
+        <button onclick="showSection('rv-elicitor')">Patient Values (RV)</button>
+        <button onclick="showSection('scenarios')">Clinical Scenarios</button>
+        <button onclick="showSection('visualizer')">Risk Visualizer</button>
+        <button onclick="showSection('instructions')">How to Use</button>
+        <button onclick="showSection('about')">About the Model</button>
+    </nav>
+
+    <div class="container">
+        <!-- Decision Calculator Section -->
+        <section id="calculator" class="section active">
+            <div class="grid">
+                <div class="card">
+                    <h2>Patient Parameters</h2>
+
+                    <div class="form-group">
+                        <label>VTE Type</label>
+                        <select id="vte-type" onchange="updateDefaults()">
+                            <option value="unprovoked">Unprovoked VTE</option>
+                            <option value="travel">Travel-Related VTE</option>
+                            <option value="pvt">Portal Vein Thrombosis (Cirrhosis)</option>
+                            <option value="custom">Custom Parameters</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Baseline Bleeding Risk (Off Anticoagulants)</label>
+                        <select id="bleeding-risk">
+                            <option value="low">Low Risk (0.5% per year)</option>
+                            <option value="high">High Risk (1.5% per year)</option>
+                            <option value="very-high">Very High Risk (4% per year)</option>
+                        </select>
+                        <small>Based on patient comorbidities, age, medications</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Relative Risk for Bleeding on Anticoagulation</label>
+                        <input type="number" id="rr-bleeding" value="2.17" step="0.1" min="1">
+                        <small>Default: 2.17 (ASH Guidelines). Higher for special populations.</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Relative Risk Reduction for VTE (RRR)</label>
+                        <input type="number" id="rrr" value="0.85" step="0.05" min="0" max="1">
+                        <small>Default: 0.85 (85% reduction in VTE recurrence)</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Patient's Relative Value (RV): <span id="rv-display">1.0</span></label>
+                        <input type="range" id="rv-slider" min="0.25" max="3" step="0.25" value="1" oninput="updateRV()">
+                        <div class="range-labels">
+                            <span>Fears VTE More</span>
+                            <span>Equal</span>
+                            <span>Fears Bleeding More</span>
+                        </div>
+                        <div id="rv-interp" class="rv-interpretation rv-equal">
+                            Patient values VTE and bleeding outcomes equally
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Time Horizon (Years)</label>
+                        <input type="number" id="time-horizon" value="10" min="1" max="20">
+                    </div>
+
+                    <button class="btn btn-primary" onclick="calculateThreshold()">
+                        Calculate Recommendation
+                    </button>
+                </div>
+
+                <div class="card">
+                    <h2>Results & Recommendation</h2>
+
+                    <div id="results-placeholder" class="info-box">
+                        <h4>Enter Parameters</h4>
+                        <p>Fill in the patient parameters and click "Calculate Recommendation" to see the decision analysis results.</p>
+                    </div>
+
+                    <div id="results-container" style="display: none;">
+                        <div class="metric-grid">
+                            <div class="metric-card">
+                                <div class="label">Treatment Threshold (Year 1)</div>
+                                <div class="value" id="threshold-y1">-</div>
+                            </div>
+                            <div class="metric-card">
+                                <div class="label">VTE Risk Without Rx (Year 1)</div>
+                                <div class="value" id="vte-risk-y1">-</div>
+                            </div>
+                            <div class="metric-card">
+                                <div class="label">Cumulative Bleeding Risk</div>
+                                <div class="value" id="bleed-risk">-</div>
+                            </div>
+                            <div class="metric-card">
+                                <div class="label">Recommended Duration</div>
+                                <div class="value" id="duration">-</div>
+                            </div>
+                        </div>
+
+                        <div id="recommendation-box" class="result-box recommend">
+                            <h3 id="rec-title">Recommendation</h3>
+                            <p id="rec-text">Loading...</p>
+                        </div>
+
+                        <div class="chart-container">
+                            <canvas id="thresholdChart"></canvas>
+                        </div>
+
+                        <div class="info-box">
+                            <h4>Interpretation</h4>
+                            <p id="interpretation-text">Treatment is justified when VTE risk without treatment exceeds the threshold line. The intersection point indicates when anticoagulation can be discontinued.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Patient Values Elicitor Section -->
+        <section id="rv-elicitor" class="section">
+            <div class="card">
+                <h2>Patient Values & Preferences Elicitor</h2>
+                <p>Use this tool to systematically elicit patient values using the regret-based approach. The Relative Value (RV) represents how the patient weighs avoiding VTE recurrence versus avoiding major bleeding.</p>
+
+                <div class="step-indicator">
+                    <div class="step active" id="step1">1</div>
+                    <div class="step" id="step2">2</div>
+                    <div class="step" id="step3">3</div>
+                </div>
+
+                <div id="elicit-step1" class="elicit-step">
+                    <h3>Method 1: Direct Question Approach</h3>
+                    <div class="info-box">
+                        <h4>Question for Patient:</h4>
+                        <p><em>"How many more times would you regret receiving unnecessary (harmful) anticoagulant treatment that may not have benefited you at all, compared to not receiving treatment that could have prevented a serious event?"</em></p>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Patient's Response (Regret Ratio)</label>
+                        <select id="direct-response">
+                            <option value="0.25">4x more regret missing treatment (RV = 0.25)</option>
+                            <option value="0.5">2x more regret missing treatment (RV = 0.5)</option>
+                            <option value="1" selected>Equal regret either way (RV = 1.0)</option>
+                            <option value="2">2x more regret unnecessary treatment (RV = 2.0)</option>
+                            <option value="3">3x more regret unnecessary treatment (RV = 3.0)</option>
+                        </select>
+                    </div>
+
+                    <button class="btn btn-primary" onclick="nextElicitStep(2)">Next: Visual Scale Method</button>
+                </div>
+
+                <div id="elicit-step2" class="elicit-step" style="display: none;">
+                    <h3>Method 2: Dual Visual Analog Scale (DVAS)</h3>
+
+                    <div class="grid">
+                        <div>
+                            <div class="form-group">
+                                <label>Regret of Commission (0-100)</label>
+                                <p class="small"><em>"On a scale from 0 to 100, how much regret would you feel if you received unnecessary treatment—that is, treatment that, in hindsight, should not have been given?"</em></p>
+                                <input type="range" id="regret-commission" min="0" max="100" value="50" oninput="updateDVAS()">
+                                <div class="slider-value" id="commission-value">50</div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="form-group">
+                                <label>Regret of Omission (0-100)</label>
+                                <p class="small"><em>"On a scale from 0 to 100, how much regret would you feel if you did not receive necessary treatment—that is, treatment that, in hindsight, should have been given?"</em></p>
+                                <input type="range" id="regret-omission" min="0" max="100" value="50" oninput="updateDVAS()">
+                                <div class="slider-value" id="omission-value">50</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="result-box caution">
+                        <h3>Calculated RV from DVAS</h3>
+                        <div class="value" id="dvas-rv">1.00</div>
+                        <p>RV = Regret of Commission / Regret of Omission</p>
+                    </div>
+
+                    <button class="btn btn-secondary" onclick="nextElicitStep(1)">Back</button>
+                    <button class="btn btn-primary" onclick="nextElicitStep(3)">Next: Summary</button>
+                </div>
+
+                <div id="elicit-step3" class="elicit-step" style="display: none;">
+                    <h3>Summary of Patient Values</h3>
+
+                    <table>
+                        <tr>
+                            <th>Method</th>
+                            <th>Relative Value (RV)</th>
+                            <th>Interpretation</th>
+                        </tr>
+                        <tr>
+                            <td>Direct Question</td>
+                            <td id="summary-direct">1.0</td>
+                            <td id="summary-direct-interp">Equal concern</td>
+                        </tr>
+                        <tr>
+                            <td>Dual Visual Scale</td>
+                            <td id="summary-dvas">1.0</td>
+                            <td id="summary-dvas-interp">Equal concern</td>
+                        </tr>
+                        <tr style="background: #eff6ff;">
+                            <td><strong>Recommended RV</strong></td>
+                            <td id="summary-final"><strong>1.0</strong></td>
+                            <td id="summary-final-interp"><strong>Equal concern</strong></td>
+                        </tr>
+                    </table>
+
+                    <div class="info-box">
+                        <h4>Clinical Note</h4>
+                        <p>If the two methods yield different values, discuss with the patient and use clinical judgment to select the most appropriate RV. The literature suggests most patients consider bleeding about three-fourths as bad as VTE (RV ≈ 0.75), but individual values vary significantly.</p>
+                    </div>
+
+                    <button class="btn btn-secondary" onclick="nextElicitStep(2)">Back</button>
+                    <button class="btn btn-primary" onclick="applyRV()">Apply to Calculator</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Clinical Scenarios Section -->
+        <section id="scenarios" class="section">
+            <div class="card">
+                <h2>Clinical Case Scenarios</h2>
+                <p>Select a clinical scenario to see how the decision-analytical framework applies to real patient cases.</p>
+
+                <div class="grid">
+                    <div class="scenario-card" onclick="loadScenario('case1')">
+                        <span class="badge badge-success">Case 1</span>
+                        <h4>38-Year-Old Man with Unprovoked VTE</h4>
+                        <p>Otherwise healthy man with bilateral PE during daily run. Completed 6 months of apixaban with negative thrombophilia evaluation. Strongly prefers to avoid recurrent PE.</p>
+                        <p><strong>Key features:</strong> Unprovoked, low bleeding risk, RV ≈ 0.5-1</p>
+                    </div>
+
+                    <div class="scenario-card" onclick="loadScenario('case2')">
+                        <span class="badge badge-warning">Case 2</span>
+                        <h4>52-Year-Old Woman with Travel-Related VTE</h4>
+                        <p>PE developed 3 weeks after >8-hour flight. No personal/family VTE history. Flies to Asia twice yearly. Completed 3 months of apixaban. Undecided about values (RV = 1).</p>
+                        <p><strong>Key features:</strong> Travel-related, occasional flyer, low bleeding risk</p>
+                    </div>
+
+                    <div class="scenario-card" onclick="loadScenario('case3')">
+                        <span class="badge badge-danger">Case 3</span>
+                        <h4>56-Year-Old Woman with Cirrhotic PVT</h4>
+                        <p>4-year history of primary biliary cirrhosis with portal vein thrombosis. Platelets 50,000/μL. Recent variceal bleeding requiring banding. Uncertain about values (RV = 1).</p>
+                        <p><strong>Key features:</strong> High bleeding risk, persistent VTE risk, cirrhosis</p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="scenario-detail" class="card" style="display: none;">
+                <h2 id="scenario-title">Case Details</h2>
+
+                <div class="grid">
+                    <div>
+                        <h3>Patient Information</h3>
+                        <div id="scenario-info"></div>
+
+                        <h3>Model Parameters</h3>
+                        <table id="scenario-params">
+                            <tr><th>Parameter</th><th>Value</th></tr>
+                        </table>
+                    </div>
+                    <div>
+                        <h3>Decision Analysis</h3>
+                        <div class="chart-container" style="height: 300px;">
+                            <canvas id="scenarioChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="scenario-recommendation" class="result-box recommend">
+                    <h3>Recommendation</h3>
+                    <p id="scenario-rec-text"></p>
+                </div>
+
+                <div class="info-box">
+                    <h4>Clinical Reasoning</h4>
+                    <p id="scenario-reasoning"></p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Risk Visualizer Section -->
+        <section id="visualizer" class="section">
+            <div class="card">
+                <h2>Interactive Risk Visualizer</h2>
+                <p>Explore how VTE recurrence risk and treatment thresholds change over time with different parameters.</p>
+
+                <div class="grid">
+                    <div>
+                        <div class="form-group">
+                            <label>Scenario Type</label>
+                            <select id="viz-scenario" onchange="updateVisualization()">
+                                <option value="unprovoked">Unprovoked VTE</option>
+                                <option value="travel-frequent">Travel VTE - Frequent Flyer</option>
+                                <option value="travel-occasional">Travel VTE - Occasional Flyer</option>
+                                <option value="travel-none">Travel VTE - No Future Flights</option>
+                                <option value="pvt">Portal Vein Thrombosis</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Bleeding Risk Level</label>
+                            <select id="viz-bleeding" onchange="updateVisualization()">
+                                <option value="low">Low (0.5%/year baseline)</option>
+                                <option value="high">High (1.5%/year baseline)</option>
+                                <option value="very-high">Very High (4%/year baseline)</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Show Threshold Lines for RV:</label>
+                            <div style="display: flex; gap: 15px; flex-wrap: wrap; margin-top: 10px;">
+                                <label><input type="checkbox" id="viz-rv05" checked onchange="updateVisualization()"> RV = 0.5</label>
+                                <label><input type="checkbox" id="viz-rv1" checked onchange="updateVisualization()"> RV = 1.0</label>
+                                <label><input type="checkbox" id="viz-rv2" checked onchange="updateVisualization()"> RV = 2.0</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="info-box">
+                            <h4>Reading the Chart</h4>
+                            <ul>
+                                <li><strong>Black line:</strong> VTE risk without treatment over time</li>
+                                <li><strong>Colored dashed lines:</strong> Treatment thresholds for different RV values</li>
+                                <li><strong>Continue AC:</strong> When VTE risk is ABOVE threshold</li>
+                                <li><strong>Stop AC:</strong> When VTE risk drops BELOW threshold</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="chart-container" style="height: 450px;">
+                    <canvas id="visualizerChart"></canvas>
+                </div>
+
+                <div id="viz-interpretation" class="info-box">
+                    <h4>Interpretation</h4>
+                    <p id="viz-interp-text">Select options above to see interpretation.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Instructions Section -->
+        <section id="instructions" class="section">
+            <div class="card">
+                <h2>How to Use This Tool</h2>
+
+                <div class="timeline">
+                    <div class="timeline-item">
+                        <h4>Step 1: Understand the Framework</h4>
+                        <p>This tool implements a threshold decision model for VTE anticoagulation duration. Treatment is justified when the risk of VTE recurrence exceeds the treatment threshold.</p>
+                    </div>
+                    <div class="timeline-item">
+                        <h4>Step 2: Elicit Patient Values</h4>
+                        <p>Use the "Patient Values (RV)" tab to systematically determine how your patient weighs VTE recurrence against bleeding risk. This is crucial for personalized recommendations.</p>
+                    </div>
+                    <div class="timeline-item">
+                        <h4>Step 3: Enter Clinical Parameters</h4>
+                        <p>In the "Decision Calculator," enter the patient's VTE type, bleeding risk category, and other relevant parameters.</p>
+                    </div>
+                    <div class="timeline-item">
+                        <h4>Step 4: Interpret Results</h4>
+                        <p>Review the calculated threshold, VTE risk projections, and recommended duration. Use the visualization to understand how risks evolve over time.</p>
+                    </div>
+                    <div class="timeline-item">
+                        <h4>Step 5: Apply Clinical Judgment</h4>
+                        <p>The model is a starting point. Integrate findings with clinical intuition, patient-specific factors, and shared decision-making.</p>
+                    </div>
+                </div>
+
+                <h3>Key Concepts</h3>
+
+                <div class="accordion" onclick="toggleAccordion(this)">
+                    <div class="accordion-header">Treatment Threshold (Trx)</div>
+                    <div class="accordion-content">
+                        <p>The threshold is the VTE recurrence risk at which we are indifferent between continuing or stopping anticoagulation. It is calculated as:</p>
+                        <div class="formula">Trx = RV × (Bleeding Risk on AC) / RRR</div>
+                        <p>Where RV is the relative value (patient preferences), and RRR is the relative risk reduction from anticoagulation.</p>
+                    </div>
+                </div>
+
+                <div class="accordion" onclick="toggleAccordion(this)">
+                    <div class="accordion-header">Relative Value (RV)</div>
+                    <div class="accordion-content">
+                        <ul>
+                            <li><strong>RV < 1:</strong> Patient fears VTE more than bleeding</li>
+                            <li><strong>RV = 1:</strong> Patient values both outcomes equally</li>
+                            <li><strong>RV > 1:</strong> Patient fears bleeding more than VTE</li>
+                        </ul>
+                        <p>RV is calculated as: Regret of Commission / Regret of Omission</p>
+                    </div>
+                </div>
+
+                <div class="accordion" onclick="toggleAccordion(this)">
+                    <div class="accordion-header">Decision Rule</div>
+                    <div class="accordion-content">
+                        <ul>
+                            <li><strong>If VTE Risk > Threshold:</strong> Continue anticoagulation</li>
+                            <li><strong>If VTE Risk < Threshold:</strong> Anticoagulation not justified</li>
+                            <li><strong>If VTE Risk = Threshold:</strong> Clinical equipoise; consider patient preference</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="accordion" onclick="toggleAccordion(this)">
+                    <div class="accordion-header">VTE Risk Projections</div>
+                    <div class="accordion-content">
+                        <p>For <strong>unprovoked VTE</strong>, cumulative recurrence risk (Khan et al.):</p>
+                        <ul>
+                            <li>1 year: 10.3% (95% CI: 8.6–12.1%)</li>
+                            <li>2 years: 16% (95% CI: 13.3–18.8%)</li>
+                            <li>5 years: 25.2% (95% CI: 21.3–29.3%)</li>
+                            <li>10 years: 36.1% (95% CI: 27.8–45%)</li>
+                        </ul>
+                        <p>For <strong>travel-related VTE</strong>, risk decays exponentially based on travel frequency:</p>
+                        <div class="formula">VTE_risk = 7.5% × exp(-k × (years - 1))</div>
+                    </div>
+                </div>
+
+                <div class="accordion" onclick="toggleAccordion(this)">
+                    <div class="accordion-header">Bleeding Risk Categories</div>
+                    <div class="accordion-content">
+                        <table>
+                            <tr><th>Category</th><th>Baseline Risk</th><th>On Anticoagulation</th></tr>
+                            <tr><td>Low Risk</td><td>0.5%/year</td><td>~1.1%/year (RR 2.17)</td></tr>
+                            <tr><td>High Risk</td><td>1.5%/year</td><td>~3.3%/year (RR 2.17)</td></tr>
+                            <tr><td>Very High (e.g., cirrhosis)</td><td>4%/year</td><td>~14%/year (RR 3.5)</td></tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- About Section -->
+        <section id="about" class="section">
+            <div class="card">
+                <h2>About This Decision Tool</h2>
+
+                <div class="info-box">
+                    <h4>Scientific Basis</h4>
+                    <p>This tool implements the decision-analytical framework described in:</p>
+                    <p><strong>"How to Determine the Optimal Duration of Anticoagulation for VTE: An Evidence-Based Decision-Analytical Approach"</strong></p>
+                    <p>Benjamin Djulbegovic, MD, PhD and Charles Greenberg, MD<br>
+                    Medical University of South Carolina<br>
+                    Blood Advances, 2025</p>
+                </div>
+
+                <h3>Key Features</h3>
+                <div class="grid">
+                    <div class="metric-card">
+                        <div class="label">Evidence-Based</div>
+                        <p>Uses meta-analytic data from high-quality studies (Khan et al., ASH Guidelines)</p>
+                    </div>
+                    <div class="metric-card">
+                        <div class="label">Patient-Centered</div>
+                        <p>Incorporates systematic elicitation of patient values and preferences</p>
+                    </div>
+                    <div class="metric-card">
+                        <div class="label">Transparent</div>
+                        <p>Makes the decision-making process explicit and reproducible</p>
+                    </div>
+                    <div class="metric-card">
+                        <div class="label">Individualized</div>
+                        <p>Adapts recommendations to patient-specific risk profiles</p>
+                    </div>
+                </div>
+
+                <h3>Limitations & Disclaimers</h3>
+                <div class="result-box caution">
+                    <p><strong>This tool is for educational and clinical decision support purposes only.</strong></p>
+                    <p>It does not replace clinical judgment, shared decision-making with patients, or consideration of individual patient factors not captured by the model. Always reassess recommendations periodically and when patient circumstances change.</p>
+                </div>
+
+                <h3>Evidence Sources</h3>
+                <table>
+                    <tr><th>Parameter</th><th>Source</th><th>Evidence Quality</th></tr>
+                    <tr><td>VTE Recurrence Risk</td><td>Khan et al. BMJ 2019; Kyrle et al. JTH 2016</td><td><span class="badge badge-success">High</span></td></tr>
+                    <tr><td>RRR for Anticoagulation</td><td>ASH 2020 Guidelines</td><td><span class="badge badge-success">High</span></td></tr>
+                    <tr><td>Bleeding Risk (RR)</td><td>ASH 2020 Guidelines</td><td><span class="badge badge-success">High</span></td></tr>
+                    <tr><td>Travel-Related VTE Decay</td><td>MacCallum et al. BJH 2011</td><td><span class="badge badge-warning">Moderate</span></td></tr>
+                    <tr><td>Portal Vein Thrombosis</td><td>Giri et al. JGH 2023</td><td><span class="badge badge-warning">Moderate</span></td></tr>
+                </table>
+
+                <h3>Contact</h3>
+                <p>For questions about the underlying methodology, contact:</p>
+                <p>Benjamin Djulbegovic, MD, PhD<br>
+                Professor of Medicine<br>
+                Medical University of South Carolina<br>
+                djulbegov@musc.edu</p>
+            </div>
+        </section>
+    </div>
+
+    <footer>
+        <p>VTE Anticoagulation Duration Decision Tool | Based on Djulbegovic & Greenberg (Blood Advances, 2025)</p>
+        <p>For educational and clinical decision support purposes only. Not a substitute for clinical judgment.</p>
+    </footer>
+
+    <script>
+        // Global variables
+        let thresholdChart = null;
+        let scenarioChart = null;
+        let visualizerChart = null;
+
+        // VTE recurrence data (Khan et al. meta-analysis)
+        const vteRiskData = {
+            unprovoked: {
+                1: 0.103, 2: 0.16, 3: 0.195, 4: 0.22, 5: 0.252,
+                6: 0.28, 7: 0.305, 8: 0.325, 9: 0.345, 10: 0.361,
+                15: 0.41, 20: 0.44
+            }
+        };
+
+        // Navigation
+        function showSection(sectionId) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+            document.getElementById(sectionId).classList.add('active');
+            event.target.classList.add('active');
+
+            if (sectionId === 'visualizer') {
+                setTimeout(updateVisualization, 100);
+            }
+        }
+
+        // Update RV display
+        function updateRV() {
+            const rv = parseFloat(document.getElementById('rv-slider').value);
+            document.getElementById('rv-display').textContent = rv.toFixed(2);
+
+            const interp = document.getElementById('rv-interp');
+            if (rv < 0.8) {
+                interp.className = 'rv-interpretation rv-vte';
+                interp.textContent = `Patient values avoiding VTE ${(1/rv).toFixed(1)}x more than bleeding`;
+            } else if (rv > 1.2) {
+                interp.className = 'rv-interpretation rv-bleed';
+                interp.textContent = `Patient values avoiding bleeding ${rv.toFixed(1)}x more than VTE`;
+            } else {
+                interp.className = 'rv-interpretation rv-equal';
+                interp.textContent = 'Patient values VTE and bleeding outcomes approximately equally';
+            }
+        }
+
+        // Update defaults based on VTE type
+        function updateDefaults() {
+            const vteType = document.getElementById('vte-type').value;
+
+            if (vteType === 'pvt') {
+                document.getElementById('bleeding-risk').value = 'very-high';
+                document.getElementById('rr-bleeding').value = '3.5';
+            } else {
+                document.getElementById('bleeding-risk').value = 'low';
+                document.getElementById('rr-bleeding').value = '2.17';
+            }
+        }
+
+        // Calculate bleeding risk
+        function getBleedingRisk(category, rrBleed, years) {
+            let baselineRisk;
+            switch(category) {
+                case 'low': baselineRisk = 0.005; break;
+                case 'high': baselineRisk = 0.015; break;
+                case 'very-high': baselineRisk = 0.04; break;
+                default: baselineRisk = 0.005;
+            }
+            const annualRisk = baselineRisk * rrBleed;
+            return 1 - Math.pow(1 - annualRisk, years);
+        }
+
+        // Calculate VTE risk over time
+        function getVTERisk(vteType, year, travelFreq = 'occasional') {
+            if (vteType === 'unprovoked' || vteType === 'pvt') {
+                // Interpolate from data
+                const data = vteRiskData.unprovoked;
+                if (data[year]) return data[year];
+
+                // Linear interpolation
+                const years = Object.keys(data).map(Number).sort((a,b) => a-b);
+                for (let i = 0; i < years.length - 1; i++) {
+                    if (year >= years[i] && year <= years[i+1]) {
+                        const t = (year - years[i]) / (years[i+1] - years[i]);
+                        return data[years[i]] + t * (data[years[i+1]] - data[years[i]]);
+                    }
+                }
+                return data[years[years.length-1]];
+            } else if (vteType === 'travel') {
+                // Exponential decay model
+                let k;
+                switch(travelFreq) {
+                    case 'frequent': k = 0.075; break;
+                    case 'occasional': k = 0.11; break;
+                    case 'none': k = 0.175; break;
+                    default: k = 0.11;
+                }
+                return 0.075 * Math.exp(-k * (year - 1));
+            }
+            return 0.103;
+        }
+
+        // Calculate threshold
+        function calculateThresholdValue(rv, bleedRisk, rrr) {
+            return (rv * bleedRisk) / rrr;
+        }
+
+        // Main calculation function
+        function calculateThreshold() {
+            const vteType = document.getElementById('vte-type').value;
+            const bleedCategory = document.getElementById('bleeding-risk').value;
+            const rrBleed = parseFloat(document.getElementById('rr-bleeding').value);
+            const rrr = parseFloat(document.getElementById('rrr').value);
+            const rv = parseFloat(document.getElementById('rv-slider').value);
+            const horizon = parseInt(document.getElementById('time-horizon').value);
+
+            // Hide placeholder, show results
+            document.getElementById('results-placeholder').style.display = 'none';
+            document.getElementById('results-container').style.display = 'block';
+
+            // Calculate year 1 values
+            const bleedRiskY1 = getBleedingRisk(bleedCategory, rrBleed, 1);
+            const thresholdY1 = calculateThresholdValue(rv, bleedRiskY1, rrr);
+            const vteRiskY1 = getVTERisk(vteType, 1);
+
+            // Update metrics
+            document.getElementById('threshold-y1').textContent = (thresholdY1 * 100).toFixed(1) + '%';
+            document.getElementById('vte-risk-y1').textContent = (vteRiskY1 * 100).toFixed(1) + '%';
+            document.getElementById('bleed-risk').textContent = (bleedRiskY1 * 100).toFixed(1) + '%';
+
+            // Find when VTE risk crosses threshold
+            let crossYear = null;
+            for (let y = 1; y <= horizon; y += 0.5) {
+                const vteRisk = getVTERisk(vteType, y);
+                const bleedRisk = getBleedingRisk(bleedCategory, rrBleed, y);
+                const threshold = calculateThresholdValue(rv, bleedRisk, rrr);
+
+                if (vteRisk <= threshold) {
+                    crossYear = y;
+                    break;
+                }
+            }
+
+            // Update duration display
+            if (crossYear) {
+                document.getElementById('duration').textContent = crossYear.toFixed(1) + ' yrs';
+            } else {
+                document.getElementById('duration').textContent = '>' + horizon + ' yrs';
+            }
+
+            // Update recommendation
+            const recBox = document.getElementById('recommendation-box');
+            const recTitle = document.getElementById('rec-title');
+            const recText = document.getElementById('rec-text');
+
+            if (vteRiskY1 > thresholdY1) {
+                if (crossYear && crossYear <= 3) {
+                    recBox.className = 'result-box caution';
+                    recTitle.textContent = 'Short-Term Anticoagulation Recommended';
+                    recText.textContent = `Based on this analysis, anticoagulation is justified for approximately ${crossYear.toFixed(1)} years, with annual reassessment. VTE risk will drop below the treatment threshold after this period.`;
+                } else if (crossYear) {
+                    recBox.className = 'result-box recommend';
+                    recTitle.textContent = 'Extended Anticoagulation Recommended';
+                    recText.textContent = `Anticoagulation is justified for approximately ${crossYear.toFixed(1)} years. Reassess annually as bleeding risk accumulates over time and patient values may change.`;
+                } else {
+                    recBox.className = 'result-box recommend';
+                    recTitle.textContent = 'Indefinite Anticoagulation Recommended';
+                    recText.textContent = `VTE risk remains above the treatment threshold throughout the ${horizon}-year horizon. Consider indefinite anticoagulation with annual reassessment of bleeding risk and patient preferences.`;
+                }
+            } else {
+                recBox.className = 'result-box stop';
+                recTitle.textContent = 'Anticoagulation May Not Be Justified';
+                recText.textContent = `Current VTE risk (${(vteRiskY1*100).toFixed(1)}%) is below the treatment threshold (${(thresholdY1*100).toFixed(1)}%). Based on this analysis, continuing anticoagulation may not provide net benefit given the patient's bleeding risk and values.`;
+            }
+
+            // Generate chart
+            generateThresholdChart(vteType, bleedCategory, rrBleed, rrr, rv, horizon);
+        }
+
+        // Generate threshold chart
+        function generateThresholdChart(vteType, bleedCategory, rrBleed, rrr, rv, horizon) {
+            const ctx = document.getElementById('thresholdChart').getContext('2d');
+
+            const labels = [];
+            const vteData = [];
+            const thresholdData = [];
+
+            for (let y = 1; y <= horizon; y++) {
+                labels.push('Year ' + y);
+                vteData.push((getVTERisk(vteType, y) * 100).toFixed(1));
+                const bleedRisk = getBleedingRisk(bleedCategory, rrBleed, y);
+                thresholdData.push((calculateThresholdValue(rv, bleedRisk, rrr) * 100).toFixed(1));
+            }
+
+            if (thresholdChart) {
+                thresholdChart.destroy();
+            }
+
+            thresholdChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'VTE Risk Without Treatment',
+                        data: vteData,
+                        borderColor: '#1e293b',
+                        backgroundColor: 'rgba(30, 41, 59, 0.1)',
+                        borderWidth: 3,
+                        fill: false,
+                        tension: 0.4
+                    }, {
+                        label: `Treatment Threshold (RV=${rv})`,
+                        data: thresholdData,
+                        borderColor: '#059669',
+                        borderWidth: 2,
+                        borderDash: [10, 5],
+                        fill: false,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'VTE Risk vs Treatment Threshold Over Time',
+                            font: { size: 16, weight: 'bold' }
+                        },
+                        legend: {
+                            position: 'bottom'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Risk (%)'
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Time'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // DVAS Update
+        function updateDVAS() {
+            const commission = parseInt(document.getElementById('regret-commission').value);
+            const omission = parseInt(document.getElementById('regret-omission').value);
+
+            document.getElementById('commission-value').textContent = commission;
+            document.getElementById('omission-value').textContent = omission;
+
+            const rv = omission === 0 ? 10 : commission / omission;
+            document.getElementById('dvas-rv').textContent = Math.min(rv, 10).toFixed(2);
+        }
+
+        // Elicitation steps
+        function nextElicitStep(step) {
+            document.querySelectorAll('.elicit-step').forEach(s => s.style.display = 'none');
+            document.getElementById('elicit-step' + step).style.display = 'block';
+
+            document.querySelectorAll('.step').forEach((s, i) => {
+                s.classList.remove('active', 'completed');
+                if (i + 1 < step) s.classList.add('completed');
+                if (i + 1 === step) s.classList.add('active');
+            });
+
+            if (step === 3) {
+                updateSummary();
+            }
+        }
+
+        function updateSummary() {
+            const directRV = parseFloat(document.getElementById('direct-response').value);
+            const commission = parseInt(document.getElementById('regret-commission').value);
+            const omission = parseInt(document.getElementById('regret-omission').value);
+            const dvasRV = omission === 0 ? 10 : Math.min(commission / omission, 10);
+            const avgRV = (directRV + dvasRV) / 2;
+
+            document.getElementById('summary-direct').textContent = directRV.toFixed(2);
+            document.getElementById('summary-dvas').textContent = dvasRV.toFixed(2);
+            document.getElementById('summary-final').innerHTML = '<strong>' + avgRV.toFixed(2) + '</strong>';
+
+            const getInterp = (rv) => {
+                if (rv < 0.8) return 'Fears VTE more';
+                if (rv > 1.2) return 'Fears bleeding more';
+                return 'Equal concern';
+            };
+
+            document.getElementById('summary-direct-interp').textContent = getInterp(directRV);
+            document.getElementById('summary-dvas-interp').textContent = getInterp(dvasRV);
+            document.getElementById('summary-final-interp').innerHTML = '<strong>' + getInterp(avgRV) + '</strong>';
+        }
+
+        function applyRV() {
+            const directRV = parseFloat(document.getElementById('direct-response').value);
+            const commission = parseInt(document.getElementById('regret-commission').value);
+            const omission = parseInt(document.getElementById('regret-omission').value);
+            const dvasRV = omission === 0 ? 10 : Math.min(commission / omission, 10);
+            const avgRV = (directRV + dvasRV) / 2;
+
+            document.getElementById('rv-slider').value = Math.min(Math.max(avgRV, 0.25), 3);
+            updateRV();
+            showSection('calculator');
+            document.querySelector('nav button').click();
+        }
+
+        // Clinical scenarios
+        const scenarios = {
+            case1: {
+                title: 'Case 1: 38-Year-Old Man with Unprovoked VTE',
+                info: `<p><strong>Presentation:</strong> 38-year-old African American man, otherwise healthy, developed severe shortness of breath during his daily run. Diagnosed with bilateral PE.</p>
+                       <p><strong>Treatment:</strong> Started on apixaban, tolerated well with no adverse effects.</p>
+                       <p><strong>Evaluation:</strong> 6 months later, negative thrombophilia evaluation.</p>
+                       <p><strong>Patient Preference:</strong> Strongly prefers to avoid recurrent PE (RV ≈ 0.5-1).</p>`,
+                params: {
+                    vteType: 'unprovoked',
+                    bleedCategory: 'low',
+                    rrBleed: 2.17,
+                    rrr: 0.85,
+                    rv: 1.0
+                },
+                recommendation: 'Indefinite anticoagulation with annual reassessment. Consider reduced-dose apixaban (2.5 mg BID) for long-term prevention based on decision-analytic considerations.',
+                reasoning: 'This is classic unprovoked PE with high recurrence risk that never returns to baseline. The VTE risk consistently exceeds the treatment threshold across the entire time horizon. Given low bleeding risk and patient preference to avoid VTE, extended anticoagulation is strongly supported.'
+            },
+            case2: {
+                title: 'Case 2: 52-Year-Old Woman with Travel-Related VTE',
+                info: `<p><strong>Presentation:</strong> 52-year-old woman developed PE three weeks after an >8-hour flight.</p>
+                       <p><strong>History:</strong> No personal/family history of VTE; otherwise healthy.</p>
+                       <p><strong>Treatment:</strong> Completed 3 months of apixaban.</p>
+                       <p><strong>Travel Pattern:</strong> Not a frequent flyer but flies to Asia twice yearly.</p>
+                       <p><strong>Patient Preference:</strong> Undecided about values (RV = 1).</p>`,
+                params: {
+                    vteType: 'travel',
+                    bleedCategory: 'low',
+                    rrBleed: 2.17,
+                    rrr: 0.85,
+                    rv: 1.0
+                },
+                recommendation: 'Continue apixaban for approximately 3-4 years total, with annual reassessment.',
+                reasoning: 'Travel-related VTE is considered a "weak" provoking factor. The risk decays over time but does not immediately return to baseline, especially with continued occasional travel. Using the exponential decay model with k = 0.10-0.15 for occasional travelers, VTE risk drops below threshold at approximately 3-4 years.'
+            },
+            case3: {
+                title: 'Case 3: 56-Year-Old Woman with Cirrhotic Portal Vein Thrombosis',
+                info: `<p><strong>Presentation:</strong> 56-year-old woman with 4-year history of primary biliary cirrhosis developed extensive portal vein thrombosis.</p>
+                       <p><strong>Complications:</strong> Platelet count 50,000/μL. Two months prior, severe variceal bleeding requiring banding.</p>
+                       <p><strong>Treatment:</strong> On apixaban for past 3 months.</p>
+                       <p><strong>Patient Preference:</strong> Uncertain about values (RV = 1).</p>`,
+                params: {
+                    vteType: 'pvt',
+                    bleedCategory: 'very-high',
+                    rrBleed: 3.5,
+                    rrr: 0.85,
+                    rv: 1.0
+                },
+                recommendation: 'Reduced-dose apixaban for 12 months maximum, with monitoring for recanalization. Long-term anticoagulation NOT justified with RV = 1.',
+                reasoning: 'This case involves persistently elevated VTE risk (cirrhosis) but also very high bleeding risk (portal hypertension, recent variceal bleeding, thrombocytopenia). With baseline bleeding risk of 4% and RR of 3.5, the annual bleeding risk on anticoagulation is approximately 14%. Only patients with RV ≤ 0.5 (strongly prioritizing VTE avoidance) meet the threshold for extended anticoagulation.'
+            }
+        };
+
+        function loadScenario(caseId) {
+            const scenario = scenarios[caseId];
+
+            document.querySelectorAll('.scenario-card').forEach(c => c.classList.remove('selected'));
+            event.currentTarget.classList.add('selected');
+
+            document.getElementById('scenario-detail').style.display = 'block';
+            document.getElementById('scenario-title').textContent = scenario.title;
+            document.getElementById('scenario-info').innerHTML = scenario.info;
+
+            // Update params table
+            const paramsTable = document.getElementById('scenario-params');
+            paramsTable.innerHTML = `
+                <tr><th>Parameter</th><th>Value</th></tr>
+                <tr><td>VTE Type</td><td>${scenario.params.vteType}</td></tr>
+                <tr><td>Bleeding Risk</td><td>${scenario.params.bleedCategory}</td></tr>
+                <tr><td>RR for Bleeding</td><td>${scenario.params.rrBleed}</td></tr>
+                <tr><td>RRR</td><td>${scenario.params.rrr}</td></tr>
+                <tr><td>Relative Value (RV)</td><td>${scenario.params.rv}</td></tr>
+            `;
+
+            document.getElementById('scenario-rec-text').textContent = scenario.recommendation;
+            document.getElementById('scenario-reasoning').textContent = scenario.reasoning;
+
+            // Generate scenario chart
+            generateScenarioChart(scenario.params);
+        }
+
+        function generateScenarioChart(params) {
+            const ctx = document.getElementById('scenarioChart').getContext('2d');
+
+            const labels = [];
+            const vteData = [];
+            const thresholdData = [];
+
+            for (let y = 1; y <= 10; y++) {
+                labels.push(y);
+                vteData.push((getVTERisk(params.vteType, y) * 100).toFixed(1));
+                const bleedRisk = getBleedingRisk(params.bleedCategory, params.rrBleed, y);
+                thresholdData.push((calculateThresholdValue(params.rv, bleedRisk, params.rrr) * 100).toFixed(1));
+            }
+
+            if (scenarioChart) {
+                scenarioChart.destroy();
+            }
+
+            scenarioChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'VTE Risk',
+                        data: vteData,
+                        borderColor: '#1e293b',
+                        borderWidth: 2,
+                        fill: false
+                    }, {
+                        label: 'Threshold',
+                        data: thresholdData,
+                        borderColor: '#059669',
+                        borderWidth: 2,
+                        borderDash: [5, 5],
+                        fill: false
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    },
+                    scales: {
+                        y: { beginAtZero: true, title: { display: true, text: 'Risk (%)' } },
+                        x: { title: { display: true, text: 'Years' } }
+                    }
+                }
+            });
+        }
+
+        // Risk Visualizer
+        function updateVisualization() {
+            const scenario = document.getElementById('viz-scenario').value;
+            const bleeding = document.getElementById('viz-bleeding').value;
+            const showRV05 = document.getElementById('viz-rv05').checked;
+            const showRV1 = document.getElementById('viz-rv1').checked;
+            const showRV2 = document.getElementById('viz-rv2').checked;
+
+            const ctx = document.getElementById('visualizerChart').getContext('2d');
+            const labels = [];
+            const vteData = [];
+            const threshold05 = [];
+            const threshold1 = [];
+            const threshold2 = [];
+
+            let rrBleed = bleeding === 'very-high' ? 3.5 : 2.17;
+            let vteType = scenario.includes('travel') ? 'travel' : (scenario === 'pvt' ? 'pvt' : 'unprovoked');
+            let travelFreq = scenario.includes('frequent') ? 'frequent' : (scenario.includes('none') ? 'none' : 'occasional');
+
+            for (let y = 1; y <= 20; y++) {
+                labels.push(y);
+
+                let vteRisk;
+                if (vteType === 'travel') {
+                    let k;
+                    switch(travelFreq) {
+                        case 'frequent': k = 0.075; break;
+                        case 'occasional': k = 0.11; break;
+                        case 'none': k = 0.175; break;
+                    }
+                    vteRisk = 0.075 * Math.exp(-k * (y - 1));
+                } else {
+                    vteRisk = getVTERisk(vteType, y);
+                }
+                vteData.push((vteRisk * 100).toFixed(2));
+
+                const bleedRisk = getBleedingRisk(bleeding, rrBleed, y);
+                threshold05.push((calculateThresholdValue(0.5, bleedRisk, 0.85) * 100).toFixed(2));
+                threshold1.push((calculateThresholdValue(1.0, bleedRisk, 0.85) * 100).toFixed(2));
+                threshold2.push((calculateThresholdValue(2.0, bleedRisk, 0.85) * 100).toFixed(2));
+            }
+
+            const datasets = [{
+                label: 'VTE Risk Without Treatment',
+                data: vteData,
+                borderColor: '#1e293b',
+                borderWidth: 3,
+                fill: false,
+                tension: 0.4
+            }];
+
+            if (showRV05) {
+                datasets.push({
+                    label: 'Threshold RV=0.5',
+                    data: threshold05,
+                    borderColor: '#2563eb',
+                    borderWidth: 2,
+                    borderDash: [10, 5],
+                    fill: false
+                });
+            }
+            if (showRV1) {
+                datasets.push({
+                    label: 'Threshold RV=1.0',
+                    data: threshold1,
+                    borderColor: '#dc2626',
+                    borderWidth: 2,
+                    borderDash: [10, 5],
+                    fill: false
+                });
+            }
+            if (showRV2) {
+                datasets.push({
+                    label: 'Threshold RV=2.0',
+                    data: threshold2,
+                    borderColor: '#059669',
+                    borderWidth: 2,
+                    borderDash: [10, 5],
+                    fill: false
+                });
+            }
+
+            if (visualizerChart) {
+                visualizerChart.destroy();
+            }
+
+            visualizerChart = new Chart(ctx, {
+                type: 'line',
+                data: { labels, datasets },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'VTE Recurrence Risk vs Treatment Thresholds Over Time',
+                            font: { size: 16, weight: 'bold' }
+                        },
+                        legend: { position: 'bottom' }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: Math.min(100, Math.max(...threshold2.map(Number)) * 1.1),
+                            title: { display: true, text: 'Risk (%)' }
+                        },
+                        x: { title: { display: true, text: 'Years' } }
+                    }
+                }
+            });
+
+            // Update interpretation
+            const interp = document.getElementById('viz-interp-text');
+            if (vteType === 'unprovoked') {
+                interp.textContent = 'For unprovoked VTE, recurrence risk remains elevated above population baseline for decades. With low bleeding risk and RV ≤ 1, treatment is justified indefinitely. With high bleeding risk or RV > 1, the crossover point occurs earlier.';
+            } else if (vteType === 'travel') {
+                interp.textContent = `For travel-related VTE (${travelFreq} traveler), risk decays exponentially over time. The treatment duration depends on travel frequency and bleeding risk. More frequent travel maintains higher risk for longer.`;
+            } else {
+                interp.textContent = 'For portal vein thrombosis with cirrhosis, both VTE and bleeding risks are elevated. Only patients who strongly prioritize avoiding VTE (RV ≤ 0.5) meet thresholds for extended anticoagulation.';
+            }
+        }
+
+        // Accordion
+        function toggleAccordion(element) {
+            element.classList.toggle('open');
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            updateRV();
+        });
+    </script>
+</body>
+</html>
